@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Tugas Informatika - Aurelia Putri Adawiyah</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Quicksand (Cutesy Rounded), Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        cute: ['Quicksand', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        blush: {
+                            50: '#FFF5F8',
+                            100: '#FCE7F3',
+                            200: '#FBCFE8',
+                            300: '#F9A8D4',
+                            400: '#F472B6',
+                            500: '#EC4899',
+                            600: '#DB2777',
+                        },
+                        matcha: {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            200: '#A7F3D0',
+                            400: '#34D399',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Animations, Cute Pattern & Scrollbar */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-view {
+            animation: fadeSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .cute-dots {
+            background-color: #FFF5F8;
+            background-image: radial-gradient(#FBCFE8 1.25px, transparent 1.25px);
+            background-size: 22px 22px;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #F9A8D4;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #F472B6;
+        }
+        .drag-active {
+            border-color: #EC4899 !important;
+            background-color: #FCE7F3 !important;
+        }
+    </style>
+</head>
+<body class="cute-dots text-slate-700 font-sans antialiased selection:bg-blush-400 selection:text-white">
+
+    <!-- Toast Notification Container (Pengganti alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Modal Konfirmasi Reset -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-pink-950/30 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl shadow-pink-200/60 border-2 border-blush-200 animate-view">
+            <div class="flex items-center gap-3 text-rose-500 mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-rose-50 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-cute font-bold text-lg text-slate-800">Reset Riwayat Tugas?</h3>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                Tindakan ini akan menghapus seluruh data riwayat pengumpulan tugas Anda yang tersimpan di browser ini. Anda dapat mengumpulkan ulang tugas setelahnya.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-blush-50 transition">
+                    Batal
+                </button>
+                <button onclick="confirmResetSubmissions()" class="px-4 py-2.5 rounded-2xl text-sm font-semibold bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-300/40 transition">
+                    Ya, Hapus Semua
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-pink-950/30 z-30 hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
+
+        <!-- SIDEBAR NAVIGASI -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white/95 backdrop-blur-md text-slate-600 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 border-r border-blush-200 shadow-lg shadow-pink-100/50 shrink-0">
+            
+            <!-- Brand Header dengan Ikon Kecil SMAMDA di Sudut -->
+            <div class="p-4 border-b border-blush-100 flex items-center justify-between gap-2 bg-gradient-to-r from-blush-50 to-matcha-50/60">
+                <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="renderPage('beranda')">
+                    <div class="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shadow-sm shrink-0 border border-blush-200">
+                        <img src="Logo_smamda (1).png" alt="SMAMDA" onerror="this.onerror=null;this.src='https://placehold.co/64x64/ffffff/EC4899?text=S';" class="w-full h-full object-contain">
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-cute text-slate-800 font-bold text-sm tracking-tight leading-snug truncate">Portal Informatika ✨</h1>
+                        <p class="text-[11px] font-semibold text-blush-500 truncate">Aurelia Putri Adawiyah</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl text-slate-400 hover:text-blush-600 hover:bg-blush-100 shrink-0" aria-label="Tutup Menu">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Progress Ringkas di Sidebar -->
+            <div class="px-4 pt-4 pb-2">
+                <div class="bg-gradient-to-r from-blush-50 to-matcha-50 border border-blush-200/80 rounded-2xl p-3">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="text-slate-600 font-semibold">Progres Tugas 🌸</span>
+                        <span id="sidebar-progress-text" class="font-mono font-bold text-matcha-600">0/6</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-blush-200/60">
+                        <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-blush-400 to-matcha-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigasi Menu -->
+            <nav class="flex-1 overflow-y-auto px-3.5 py-3 space-y-5">
+                
+                <!-- Beranda -->
+                <div>
+                    <button onclick="renderPage('beranda')" id="nav-beranda" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all">
+                        <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                        <span>Beranda (Home)</span>
+                    </button>
+                </div>
+
+                <!-- Semester 1 -->
+                <div>
+                    <div class="px-3.5 mb-2 flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-blush-500">Semester 1 • Aplikasi & Keamanan</span>
+                    </div>
+                    <div class="space-y-1">
+                        <button onclick="renderPage('sem1-if')" id="nav-sem1-if" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3 truncate">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-matcha-500 shrink-0"></i>
+                                <span class="truncate">Fungsi IF-THEN</span>
+                            </span>
+                            <span id="dot-sem1-if" class="w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0"></span>
+                        </button>
+                        <button onclick="renderPage('sem1-2fa')" id="nav-sem1-2fa" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3 truncate">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-matcha-500 shrink-0"></i>
+                                <span class="truncate">Autentikasi 2FA</span>
+                            </span>
+                            <span id="dot-sem1-2fa" class="w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Semester 2 -->
+                <div>
+                    <div class="px-3.5 mb-2 flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-matcha-600">Semester 2 • Logika & Coding</span>
+                    </div>
+                    <div class="space-y-1">
+                        <button onclick="renderPage('sem2-ct')" id="nav-sem2-ct" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3 truncate">
+                                <i data-lucide="brain-circuit" class="w-4 h-4 text-blush-400 shrink-0"></i>
+                                <span class="truncate">Berpikir Komputasional</span>
+                            </span>
+                            <span id="dot-sem2-ct" class="w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0"></span>
+                        </button>
+                        <button onclick="renderPage('sem2-py1')" id="nav-sem2-py1" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3 truncate">
+                                <i data-lucide="terminal" class="w-4 h-4 text-blush-400 shrink-0"></i>
+                                <span class="truncate">Python 1 (Dasar)</span>
+                            </span>
+                            <span id="dot-sem2-py1" class="w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0"></span>
+                        </button>
+                        <button onclick="renderPage('sem2-py2')" id="nav-sem2-py2" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3 truncate">
+                                <i data-lucide="braces" class="w-4 h-4 text-blush-400 shrink-0"></i>
+                                <span class="truncate">Python 2 (Lanjutan)</span>
+                            </span>
+                            <span id="dot-sem2-py2" class="w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0"></span>
+                        </button>
+                        <button onclick="renderPage('sem2-game')" id="nav-sem2-game" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                            <span class="flex items-center gap-3 truncate">
+                                <i data-lucide="gamepad-2" class="w-4 h-4 text-blush-400 shrink-0"></i>
+                                <span class="truncate">Game Interaktif</span>
+                            </span>
+                            <span id="dot-sem2-game" class="w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Rekap Tugas -->
+                <div>
+                    <div class="px-3.5 mb-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Laporan & Evaluasi</span>
+                    </div>
+                    <button onclick="renderPage('rekap')" id="nav-rekap" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="clipboard-check" class="w-4 h-4 text-matcha-500 shrink-0"></i>
+                            <span>Rekap Status Tugas</span>
+                        </span>
+                        <span id="badge-count" class="bg-matcha-100 text-matcha-700 text-xs px-2.5 py-0.5 rounded-full font-mono font-bold">0/6</span>
+                    </button>
+                </div>
+
+            </nav>
+
+            <!-- Footer Ringkas Tanpa Logo Besar -->
+            <div class="p-4 border-t border-blush-100 bg-blush-50/50 text-center">
+                <p class="text-[11px] font-bold text-slate-700">Aurelia Putri Adawiyah 🌷</p>
+                <p class="text-[10px] font-medium text-matcha-600 mt-0.5">Informatika • SMAMDA</p>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            
+            <!-- Top Navigation Bar -->
+            <header class="h-16 bg-white/90 backdrop-blur-md border-b border-blush-200/80 px-4 sm:px-6 flex items-center justify-between shrink-0 z-20">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-2xl text-blush-600 hover:bg-blush-100 active:bg-blush-200 transition" aria-label="Buka Menu">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <nav id="breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-400 truncate">
+                        <!-- Rendered dynamically -->
+                    </nav>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button onclick="renderPage('rekap')" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold bg-blush-50 hover:bg-blush-100 text-blush-600 border border-blush-200 px-3.5 py-1.5 rounded-2xl transition">
+                        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+                        <span>Cek Rekap</span>
+                    </button>
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold bg-matcha-50 text-matcha-700 px-3 py-1.5 rounded-full border border-matcha-200">
+                        <span class="w-2 h-2 rounded-full bg-matcha-500 animate-pulse"></span>
+                        <span class="hidden md:inline">Portal</span> Aktif
+                        <img src="Logo_smamda (1).png" alt="SMAMDA" onerror="this.style.display='none'" class="w-4 h-4 object-contain ml-0.5">
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Content Container -->
+            <main id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+                <div id="page-wrapper" class="max-w-6xl mx-auto">
+                    <!-- Dynamic content injected here -->
+                </div>
+            </main>
+
+        </div>
+    </div>
+
+    <!-- APPLICATION SCRIPT -->
+    <script>
+        // =========================================================================
+        // 1. DATABASE MATERI, KONTEN EDUKATIF, & TEMPLATE FILE (BLOB GENERATOR)
+        // =========================================================================
+        const curriculumData = {
+            'sem1-if': {
+                id: 'sem1-if',
+                semester: 'Semester 1',
+                shortTitle: 'Fungsi IF-THEN',
+                title: 'Fungsi Logika IF-THEN pada Microsoft Excel',
+                accent: 'matcha',
+                icon: 'file-spreadsheet',
+                ringkasan: 'Fungsi IF digunakan untuk melakukan uji logika dan mengembalikan satu nilai jika kondisi bernilai BENAR (TRUE), serta nilai lain jika bernilai SALAH (FALSE).',
+                materiBox: {
+                    judul: 'Sintaks Dasar & Contoh Rumus Excel',
+                    poin: [
+                        'IF Tunggal: =IF(C2>=75; "Tuntas"; "Remedial")',
+                        'IF Bertingkat: =IF(C2>=90; "A"; IF(C2>=80; "B"; IF(C2>=75; "C"; "D")))',
+                        'Catatan: Gunakan tanda titik koma (;) atau koma (,) sesuai pengaturan regional komputer Anda.'
+                    ],
+                    codeSnippet: '=IF(D5>=85, "Sangat Baik", IF(D5>=75, "Kompeten", "Perlu Bimbingan"))'
+                },
+                instruksi: [
+                    'Unduh file latihan Excel (.csv) melalui tombol download di bawah ini.',
+                    'Buka file menggunakan Microsoft Excel atau Google Sheets.',
+                    'Isi kolom STATUS KELULUSAN dan PREDIKAT menggunakan rumus IF-THEN.',
+                    'Simpan hasil kerja dalam format .xlsx atau .pdf lalu unggah pada panel kanan.'
+                ],
+                templateFileName: 'Template_Latihan_Excel_IF_Aurelia.csv',
+                templateFileSize: '4 KB • CSV Spreadsheet',
+                templateMime: 'text/csv;charset=utf-8;',
+                generateTemplateContent: () => {
+                    return [
+                        'NO,NAMA SISWA,KELAS,NILAI INFORMATIKA,STATUS KELULUSAN (Gunakan IF),PREDIKAT (Gunakan IF Bertingkat)',
+                        '1,Andi Pratama,X-1,92,,',
+                        '2,Siti Rahmawati,X-1,78,,',
+                        '3,Budi Santoso,X-1,68,,',
+                        '4,Dewi Lestari,X-1,85,,',
+                        '5,Rizky Ramadhan,X-1,74,,',
+                        '6,Nadia Putri,X-1,95,,',
+                        ',,,,,',
+                        'PETUNJUK TUGAS (Aurelia Putri Adawiyah - SMAMDA):,,,,,',
+                        '1. KKM adalah 75. Jika Nilai >= 75 maka "LULUS" selain itu "REMEDIAL"., Desert/Kompeten,,,,',
+                        '2. Predikat: >=90 "A", >=80 "B", >=75 "C", <75 "D"., Desert/Kompeten,,,,'
+                    ].join('\n');
+                },
+                allowedExtensions: ['.xlsx', '.xls', '.pdf'],
+                acceptAttr: '.xlsx,.xls,.pdf',
+                allowLinkSubmission: false
+            },
+
+            'sem1-2fa': {
+                id: 'sem1-2fa',
+                semester: 'Semester 1',
+                shortTitle: 'Autentikasi 2FA',
+                title: 'Keamanan Akun & Autentikasi Dua Faktor (2FA)',
+                accent: 'matcha',
+                icon: 'shield-check',
+                ringkasan: 'Two-Factor Authentication (2FA) adalah lapisan keamanan tambahan yang mewajibkan dua bentuk verifikasi berbeda sebelum pengguna dapat mengakses akun digital.',
+                materiBox: {
+                    judul: '3 Faktor Autentikasi Utama',
+                    poin: [
+                        'Something You Know: Kata sandi (Password) atau PIN rahasia.',
+                        'Something You Have: Kode OTP via SMS, aplikasi Authenticator (Google/Microsoft Auth), atau Security Key.',
+                        'Something You Are: Biometrik seperti sidik jari (Fingerprint) atau pemindaian wajah (Face ID).'
+                    ],
+                    codeSnippet: 'Status Keamanan: Password Saja (Rentan Phishing)  --->  Password + 2FA (Terlindungi)'
+                },
+                instruksi: [
+                    'Unduh modul panduan praktikum keamanan akun (.txt) dari panel kiri.',
+                    'Aktifkan fitur 2FA pada akun email belajar atau akun media sosial Anda.',
+                    'Ambil tangkapan layar (screenshot) bukti 2FA aktif (PASTIKAN kode OTP/nomor HP disensor).',
+                    'Susun laporan singkat beserta analisis manfaat 2FA dalam format .pdf atau .docx.'
+                ],
+                templateFileName: 'Modul_Panduan_Keamanan_2FA_Aurelia.txt',
+                templateFileSize: '3 KB • Dokumen Panduan',
+                templateMime: 'text/plain;charset=utf-8;',
+                generateTemplateContent: () => {
+                    return `====================================================================
+MODUL PRAKTIKUM INFORMATIKA: KEAMANAN AKUN & 2FA
+Portal Tugas Informatika - Aurelia Putri Adawiyah (SMAMDA)
+====================================================================
+
+A. TUJUAN PEMBELAJARAN
+Siswa mampu memahami risiko pencurian akun (phishing/credential stuffing)
+dan menerapkan perlindungan Autentikasi Dua Faktor (2FA).
+
+B. LANGKAH PRAKTIKUM
+1. Buka pengaturan keamanan pada akun Google / Email Anda.
+2. Pilih menu "Keamanan" (Security) -> "Verifikasi 2 Langkah" (2-Step Verification).
+3. Ikuti proses aktivasi menggunakan nomor ponsel atau aplikasi Authenticator.
+4. Ambil screenshot halaman yang menunjukkan status "Verifikasi 2 Langkah: AKTIF".
+   [PENTING: Sensor/tutupi informasi pribadi & kode rahasia sebelum dikumpulkan!]
+
+C. FORMAT LAPORAN (.PDF / .DOCX)
+- Halaman 1: Identitas (Nama, Kelas, No. Absen) & Pengertian 2FA menurut bahasa sendiri.
+- Halaman 2: Bukti Screenshot aktivasi 2FA & kesimpulan pentingnya keamanan siber.
+====================================================================`;
+                },
+                allowedExtensions: ['.pdf', '.docx'],
+                acceptAttr: '.pdf,.docx',
+                allowLinkSubmission: false
+            },
+
+            'sem2-ct': {
+                id: 'sem2-ct',
+                semester: 'Semester 2',
+                shortTitle: 'Berpikir Komputasional',
+                title: 'Berpikir Komputasional (Computational Thinking)',
+                accent: 'blush',
+                icon: 'brain-circuit',
+                ringkasan: 'Berpikir komputasional adalah metode pemecahan masalah kompleks secara sistematis dan logis sehingga solusinya dapat dipahami oleh manusia maupun komputer.',
+                materiBox: {
+                    judul: '4 Pilar Utama Computational Thinking',
+                    poin: [
+                        '1. Dekomposisi: Memecah masalah besar menjadi bagian-bagian kecil yang lebih mudah dikelola.',
+                        '2. Pengenalan Pola (Pattern Recognition): Mencari kesamaan atau tren di antara sub-masalah.',
+                        '3. Abstraksi: Menyaring informasi penting dan mengabaikan detail yang tidak relevan.',
+                        '4. Algoritma: Menyusun langkah-langkah penyelesaian masalah secara berurutan dan logis.'
+                    ],
+                    codeSnippet: 'Masalah Kompleks -> [Dekomposisi] -> [Pola] -> [Abstraksi] -> [Algoritma Solusi]'
+                },
+                instruksi: [
+                    'Unduh lembar studi kasus Berpikir Komputasional (.txt).',
+                    'Selesaikan studi kasus "Optimasi Jadwal Piket & Antrean Kantin Sekolah" menggunakan 4 pilar CT.',
+                    'Tuliskan diagram alur (flowchart) atau pseudocode sederhana pada jawaban Anda.',
+                    'Unggah dokumen hasil analisis dalam format .pdf atau .docx.'
+                ],
+                templateFileName: 'Studi_Kasus_Berpikir_Komputasional_Aurelia.txt',
+                templateFileSize: '3 KB • Lembar Studi Kasus',
+                templateMime: 'text/plain;charset=utf-8;',
+                generateTemplateContent: () => {
+                    return `====================================================================
+LEMBAR STUDI KASUS: BERPIKIR KOMPUTASIONAL (COMPUTATIONAL THINKING)
+Portal Tugas Informatika - Aurelia Putri Adawiyah (SMAMDA)
+====================================================================
+
+STUDI KASUS:
+Kantin sekolah sering mengalami antrean sangat panjang saat jam istirahat
+15 menit, sehingga banyak siswa terlambat masuk jam pelajaran berikutnya.
+
+TUGAS ANALISIS (Kerjakan dalam dokumen .PDF atau .DOCX):
+1. DEKOMPOSISI:
+   Uraikan minimal 4 penyebab utama terjadinya penumpukan antrean di kantin.
+2. PENGENALAN POLA:
+   Identifikasi pola jam sibuk dan jenis menu yang paling lama disiapkan.
+3. ABSTRAKSI:
+   Tentukan 3 variabel terpenting yang harus diprioritaskan untuk mempercepat layanan
+   (abaikan hal yang tidak berpengaruh langsung seperti warna seragam siswa).
+4. ALGORITMA SOLUSI:
+   Buatlah langkah-langkah sistematis (algoritma) sistem pemesanan baru agar
+   waktu tunggu maksimal setiap siswa di bawah 5 menit.
+====================================================================`;
+                },
+                allowedExtensions: ['.pdf', '.docx'],
+                acceptAttr: '.pdf,.docx',
+                allowLinkSubmission: false
+            },
+
+            'sem2-py1': {
+                id: 'sem2-py1',
+                semester: 'Semester 2',
+                shortTitle: 'Python 1 (Dasar)',
+                title: 'Python 1: Sintaks Dasar, Variabel & Input/Output',
+                accent: 'blush',
+                icon: 'terminal',
+                ringkasan: 'Python adalah bahasa pemrograman tingkat tinggi dengan sintaks yang bersih dan mudah dibaca. Pada modul ini kita mempelajari variabel, tipe data dasar, dan operasi input/output.',
+                materiBox: {
+                    judul: 'Contoh Sintaks Dasar Python',
+                    poin: [
+                        'Output ke layar: print("Halo Informatika!")',
+                        'Input dari pengguna: nama = input("Masukkan nama: ")',
+                        'Konversi tipe data angka: nilai = int(input("Masukkan nilai: "))'
+                    ],
+                    codeSnippet: 'nama = input("Nama Siswa: ")\nnilai = float(input("Nilai Tugas: "))\nprint(f"Halo {nama}, nilai akhir Anda adalah {nilai + 5}")'
+                },
+                instruksi: [
+                    'Unduh kerangka file kode sumber Python (.py) melalui tombol download.',
+                    'Buka file menggunakan IDLE Python, VS Code, atau Google Colab.',
+                    'Lengkapi bagian kode yang rumpang untuk membuat Program Kalkulator Kasir & Konversi Suhu.',
+                    'Unggah file .py, .pdf, atau .zip Anda pada form di sebelah kanan.'
+                ],
+                templateFileName: 'latihan_python1_dasar.py',
+                templateFileSize: '2 KB • Python Source Code',
+                templateMime: 'text/x-python;charset=utf-8;',
+                generateTemplateContent: () => {
+                    return `# ====================================================================
+# LATIHAN PYTHON 1: DASAR PEMROGRAMAN & INPUT/OUTPUT
+# Portal Tugas Informatika - Aurelia Putri Adawiyah (SMAMDA)
+# ====================================================================
+
+print("=== PROGRAM PENGHITUNG DISKON BELANJA & KONVERSI SUHU ===")
+
+# TUGAS 1: Lengkapi input nama pembeli dan total belanja
+nama_pembeli = input("Masukkan Nama Pembeli: ")
+total_belanja = float(input("Masukkan Total Belanja (Rp): "))
+
+# TODO: Hitung diskon sebesar 10% (0.10) dari total_belanja
+diskon = 0  # <-- Ubah baris ini dengan rumus perhitungan diskon
+total_bayar = total_belanja - diskon
+
+print(f"Terima kasih {nama_pembeli}, total yang harus dibayar: Rp {total_bayar}")
+
+print("-" * 50)
+
+# TUGAS 2: Konversi Suhu Celcius ke Fahrenheit
+# Rumus: F = (C * 9/5) + 32
+celcius = float(input("Masukkan suhu dalam Celcius: "))
+
+# TODO: Tuliskan rumus konversi ke variabel fahrenheit di bawah ini
+fahrenheit = 0  # <-- Ubah baris ini
+
+print(f"Suhu {celcius} C sama dengan {fahrenheit} F")
+`;
+                },
+                allowedExtensions: ['.py', '.pdf', '.zip'],
+                acceptAttr: '.py,.pdf,.zip',
+                allowLinkSubmission: false
+            },
+
+            'sem2-py2': {
+                id: 'sem2-py2',
+                semester: 'Semester 2',
+                shortTitle: 'Python 2 (Lanjutan)',
+                title: 'Python 2: Struktur Data (List/Dict) & Perulangan',
+                accent: 'blush',
+                icon: 'braces',
+                ringkasan: 'Mengelola kumpulan data secara dinamis menggunakan List dan Dictionary serta mengotomatiskan proses berulang dengan perulangan for dan while.',
+                materiBox: {
+                    judul: 'Struktur Data & Kontrol Alur Python',
+                    poin: [
+                        'List: daftar_nilai = [85, 90, 78, 92] -> Mengakses elemen: daftar_nilai[0]',
+                        'Dictionary: siswa = {"nama": "Aurelia", "kelas": "X-1", "nilai": 95}',
+                        'Perulangan For: for item in daftar_nilai: print(item)'
+                    ],
+                    codeSnippet: 'nilai_kelas = [80, 92, 75, 88]\nrata_rata = sum(nilai_kelas) / len(nilai_kelas)\nprint(f"Rata-rata kelas: {rata_rata:.2f}")'
+                },
+                instruksi: [
+                    'Unduh file soal lanjutan Python (.py) di panel sebelah kiri.',
+                    'Buat program Manajemen Daftar Nilai Siswa menggunakan struktur data List & perulangan while.',
+                    'Pastikan program memiliki menu tambah data, tampilkan semua data, dan hitung nilai tertinggi.',
+                    'Unggah file .py, .pdf, atau arsip .zip pada form pengumpulan.'
+                ],
+                templateFileName: 'latihan_python2_struktur_data.py',
+                templateFileSize: '2 KB • Python Source Code',
+                templateMime: 'text/x-python;charset=utf-8;',
+                generateTemplateContent: () => {
+                    return `# ====================================================================
+# LATIHAN PYTHON 2: LIST, DICTIONARY & PERULANGAN
+# Portal Tugas Informatika - Aurelia Putri Adawiyah (SMAMDA)
+# ====================================================================
+
+data_siswa = [
+    {"nama": "Aurelia", "nilai": 95},
+    {"nama": "Nadia", "nilai": 90}
+]
+
+while True:
+    print("\\n=== MENU DATA NILAI INFORMATIKA ===")
+    print("1. Tambah Data Siswa")
+    print("2. Tampilkan Semua Data & Rata-rata")
+    print("3. Keluar")
+    
+    pilihan = input("Pilih menu (1/2/3): ")
+    
+    if pilihan == "1":
+        nama = input("Nama Siswa: ")
+        nilai = int(input("Nilai: "))
+        # TODO: Tambahkan dictionary {"nama": nama, "nilai": nilai} ke dalam list data_siswa
+        pass
+        
+    elif pilihan == "2":
+        # TODO: Gunakan perulangan 'for' untuk mencetak semua siswa dan hitung rata-rata nilainya
+        for s in data_siswa:
+            print(f"- {s['nama']}: {s['nilai']}")
+            
+    elif pilihan == "3":
+        print("Program selesai. Terima kasih!")
+        break
+    else:
+        print("Pilihan tidak valid!")
+`;
+                },
+                allowedExtensions: ['.py', '.pdf', '.zip'],
+                acceptAttr: '.py,.pdf,.zip',
+                allowLinkSubmission: false
+            },
+
+            'sem2-game': {
+                id: 'sem2-game',
+                semester: 'Semester 2',
+                shortTitle: 'Game Interaktif',
+                title: 'Proyek Akhir: Pembuatan Game Interaktif',
+                accent: 'blush',
+                icon: 'gamepad-2',
+                ringkasan: 'Proyek puncak Informatika! Siswa merancang dan membangun game interaktif berbasis Python (Pygame/Terminal) atau Web/Block Coding (Scratch/Replit/HTML5).',
+                materiBox: {
+                    judul: 'Kriteria Penilaian Proyek Game',
+                    poin: [
+                        'Logika & Mekanika Game (40%): Sistem skor, nyawa/timer, kondisi menang & kalah berfungsi baik.',
+                        'Kreativitas & Antarmuka (30%): Desain visual, alur cerita, atau interaksi pengguna menarik.',
+                        'Kebersihan Kode & Dokumentasi (30%): Kode terstruktur rapi serta terdapat petunjuk cara bermain.'
+                    ],
+                    codeSnippet: 'Platform yang disarankan: Python (Pygame / Turtle), Scratch MIT, Replit, atau HTML5 Canvas'
+                },
+                instruksi: [
+                    'Unduh dokumen rubrik & panduan pengumpulan proyek akhir (.txt).',
+                    'Selesaikan proyek game interaktif secara individu maupun kelompok.',
+                    'Anda dapat mengunggah file proyek (.py / .zip / .pdf) ATAU menyertakan tautan demo game (Scratch / Replit / GitHub Pages).'
+                ],
+                templateFileName: 'Rubrik_Proyek_Akhir_Game_Interaktif.txt',
+                templateFileSize: '3 KB • Panduan & Rubrik',
+                templateMime: 'text/plain;charset=utf-8;',
+                generateTemplateContent: () => {
+                    return `====================================================================
+PANDUAN & RUBRIK PROYEK AKHIR: GAME INTERAKTIF
+Portal Tugas Informatika - Aurelia Putri Adawiyah (SMAMDA)
+====================================================================
+
+1. PILIHAN GENRE GAME (Bebas berkreasi):
+   - Game Kuis Edukasi Informatika
+   - Game Tebak Angka / Petualangan Teks (Text Adventure Python)
+   - Game Arcade 2D (Pygame / Scratch / HTML5)
+
+2. KOMPONEN WAJIB DALAM GAME:
+   [v] Layar Judul / Instruksi Cara Bermain
+   [v] Sistem Penghitung Skor (Score)
+   [v] Kondisi Menang (Win) dan Kalah (Game Over)
+
+3. CARA PENGUMPULAN DI PORTAL:
+   - Jika menggunakan Scratch / Replit / Web: Salin tautan proyek (pastikan sudah di-Share/Public)
+     dan tempelkan pada kolom "Link Demo Game", serta unggah file dokumentasi singkat (.pdf).
+   - Jika menggunakan Python lokal: Kompres seluruh file (.py & aset gambar/suara) menjadi .zip
+     lalu unggah melalui form pengumpulan.
+====================================================================`;
+                },
+                allowedExtensions: ['.py', '.zip', '.pdf'],
+                acceptAttr: '.py,.zip,.pdf',
+                allowLinkSubmission: true
+            }
+        };
+
+        // =========================================================================
+        // 2. STATE MANAGEMENT (LOCALSTORAGE)
+        // =========================================================================
+        const STORAGE_KEY = 'portal_informatika_aurelia_cutesy_v1';
+        let submissions = {};
+
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) submissions = JSON.parse(saved);
+        } catch (e) {
+            console.warn('Gagal memuat localStorage:', e);
+        }
+
+        function saveSubmissionsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(submissions));
+            } catch (e) {
+                showToast('Gagal menyimpan riwayat di penyimpanan browser.', 'error');
+            }
+        }
+
+        let currentPage = 'beranda';
+        let selectedFile = null;
+        let filterStatus = 'all';
+
+        // =========================================================================
+        // 3. SISTEM NOTIFIKASI TOAST (PENGGANTI ALERT)
+        // =========================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-white text-slate-800 border-matcha-400 shadow-matcha-200/50',
+                error: 'bg-white text-rose-800 border-rose-400 shadow-rose-200/50',
+                info: 'bg-white text-blush-800 border-blush-400 shadow-blush-200/50'
+            };
+            const icons = {
+                success: '<i data-lucide="check-circle-2" class="w-5 h-5 text-matcha-500 shrink-0"></i>',
+                error: '<i data-lucide="alert-circle" class="w-5 h-5 text-rose-500 shrink-0"></i>',
+                info: '<i data-lucide="download" class="w-5 h-5 text-blush-500 shrink-0"></i>'
+            };
+
+            toast.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border-2 shadow-xl backdrop-blur-md text-xs sm:text-sm animate-view ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <div class="flex-1 leading-snug font-medium">${message}</div>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3800);
+        }
+
+        // =========================================================================
+        // 4. FITUR DOWNLOAD TEMPLATE NYATA (BLOB API)
+        // =========================================================================
+        function downloadTemplateFile(taskId) {
+            const task = curriculumData[taskId];
+            if (!task) return;
+
+            try {
+                const content = task.generateTemplateContent();
+                const blob = new Blob([content], { type: task.templateMime });
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = task.templateFileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`Mengunduh template: <strong>${task.templateFileName}</strong> 🌸`, 'info');
+            } catch (err) {
+                showToast('Terjadi kesalahan saat menyiapkan file unduhan.', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 5. UPDATE INDIKATOR PROGRES SIDEBAR
+        // =========================================================================
+        function updateProgressUI() {
+            const totalTasks = Object.keys(curriculumData).length;
+            const completedCount = Object.keys(curriculumData).filter(id => Boolean(submissions[id])).length;
+            const percentage = Math.round((completedCount / totalTasks) * 100);
+
+            document.getElementById('sidebar-progress-text').textContent = `${completedCount}/${totalTasks}`;
+            document.getElementById('sidebar-progress-bar').style.width = `${percentage}%`;
+            document.getElementById('badge-count').textContent = `${completedCount}/${totalTasks}`;
+
+            // Update titik status hijau matcha pada setiap item menu tugas
+            Object.keys(curriculumData).forEach(id => {
+                const dot = document.getElementById(`dot-${id}`);
+                if (dot) {
+                    if (submissions[id]) {
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-matcha-500 shadow-[0_0_8px_#10B981] shrink-0';
+                        dot.title = 'Sudah Dikumpul';
+                    } else {
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-blush-200 shrink-0';
+                        dot.title = 'Belum Dikumpul';
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. RENDER HALAMAN DINAMIS
+        // =========================================================================
+        function renderPage(pageId) {
+            currentPage = pageId;
+            selectedFile = null;
+
+            const wrapper = document.getElementById('page-wrapper');
+            const breadcrumb = document.getElementById('breadcrumb');
+
+            // Update active state pada sidebar (Cutesy Pink Pill)
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-blush-400', 'to-blush-500', 'text-white', 'shadow-md', 'shadow-pink-200');
+                btn.classList.add('text-slate-600', 'hover:bg-blush-50', 'hover:text-blush-600');
+            });
+
+            const activeNav = document.getElementById(`nav-${pageId}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-600', 'hover:bg-blush-50', 'hover:text-blush-600');
+                activeNav.classList.add('bg-gradient-to-r', 'from-blush-400', 'to-blush-500', 'text-white', 'shadow-md', 'shadow-pink-200');
+            }
+
+            // Tutup mobile drawer otomatis
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('mobile-overlay').classList.add('hidden');
+            }
+
+            // ---------------------------------------------------------------------
+            // VIEW A: BERANDA (HOME)
+            // ---------------------------------------------------------------------
+            if (pageId === 'beranda') {
+                const totalTasks = Object.keys(curriculumData).length;
+                const doneCount = Object.keys(curriculumData).filter(id => Boolean(submissions[id])).length;
+                const pendingCount = totalTasks - doneCount;
+
+                breadcrumb.innerHTML = `
+                    <span class="text-slate-400">Portal Tugas</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blush-300"></i>
+                    <span class="text-blush-600 font-semibold">Beranda</span>
+                `;
+
+                wrapper.innerHTML = `
+                    <div class="animate-view space-y-8">
+                        <!-- Hero Section Cutesy Pink & Matcha -->
+                        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blush-100 via-white to-matcha-100 p-6 sm:p-10 shadow-lg shadow-pink-100/70 border-2 border-blush-200/80">
+                            <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-blush-300/25 blur-2xl pointer-events-none"></div>
+                            <div class="absolute right-24 -bottom-16 w-64 h-64 rounded-full bg-matcha-300/25 blur-2xl pointer-events-none"></div>
+                            
+                            <div class="relative z-10 max-w-2xl space-y-4">
+                                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/90 border border-blush-200 text-xs font-bold text-blush-600 shadow-xs">
+                                    <span>🌸 E-Learning & Submission Hub</span>
+                                </div>
+                                <h2 class="font-cute text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-slate-800">
+                                    Selamat Datang di Portal Tugas Informatika <br class="hidden sm:inline">
+                                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blush-500 to-matcha-600">Aurelia Putri Adawiyah</span> ✨
+                                </h2>
+                                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                                    Tempat seru dan rapi untuk mengunduh modul materi, belajar pemrograman Python & keamanan digital, serta mengumpulkan tugas Semester 1 dan Semester 2.
+                                </p>
+                                <div class="pt-2 flex flex-wrap gap-3">
+                                    <button onclick="renderPage('sem1-if')" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-blush-400 to-blush-500 hover:from-blush-500 hover:to-blush-600 text-white font-bold text-xs sm:text-sm transition transform hover:-translate-y-0.5 flex items-center gap-2 shadow-md shadow-pink-200">
+                                        <span>Mulai Tugas Semester 1</span>
+                                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="renderPage('sem2-py1')" class="px-5 py-3 rounded-2xl bg-matcha-500 hover:bg-matcha-600 text-white font-bold text-xs sm:text-sm transition transform hover:-translate-y-0.5 flex items-center gap-2 shadow-md shadow-emerald-200">
+                                        <i data-lucide="terminal" class="w-4 h-4"></i>
+                                        <span>Eksplorasi Python Sem 2</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kartu Statistik Ringkas -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                            <div class="bg-white p-5 sm:p-6 rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40 flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-blush-100 text-blush-500 flex items-center justify-center shrink-0">
+                                    <i data-lucide="layers" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Materi Tugas</p>
+                                    <p class="font-cute text-2xl font-bold text-slate-800 mt-0.5">${totalTasks} Modul</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-5 sm:p-6 rounded-3xl border border-matcha-200/80 shadow-sm shadow-emerald-100/40 flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-matcha-100 text-matcha-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tugas Terkumpul</p>
+                                    <p class="font-cute text-2xl font-bold text-matcha-600 mt-0.5">${doneCount} Selesai</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-5 sm:p-6 rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40 flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                                    <i data-lucide="hourglass" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Belum Selesai</p>
+                                    <p class="font-cute text-2xl font-bold text-slate-800 mt-0.5">${pendingCount} Tugas</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panduan Langkah Pengumpulan Tugas -->
+                        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                                <div>
+                                    <h3 class="font-cute text-lg font-bold text-slate-800">Panduan Singkat Pengumpulan Tugas 🌷</h3>
+                                    <p class="text-xs sm:text-sm text-slate-500">Ikuti 3 langkah mudah berikut untuk mengumpulkan tugas dengan benar.</p>
+                                </div>
+                                <button onclick="renderPage('rekap')" class="text-xs font-bold text-blush-600 hover:text-blush-700 inline-flex items-center gap-1 self-start sm:self-auto bg-blush-50 px-3 py-1.5 rounded-xl">
+                                    <span>Lihat Daftar Rekap</span>
+                                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div class="p-5 rounded-2xl bg-blush-50/70 border border-blush-200/70 relative">
+                                    <span class="w-8 h-8 rounded-xl bg-blush-400 text-white font-mono font-bold text-xs flex items-center justify-center mb-4 shadow-xs">01</span>
+                                    <h4 class="font-cute font-bold text-slate-800 text-sm mb-1.5">Pilih Sub-Menu Materi</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed">Navigasikan menu di sisi kiri untuk membuka materi Semester 1 (Excel & 2FA) atau Semester 2 (CT, Python, & Game).</p>
+                                </div>
+
+                                <div class="p-5 rounded-2xl bg-matcha-50/70 border border-matcha-200/70 relative">
+                                    <span class="w-8 h-8 rounded-xl bg-matcha-500 text-white font-mono font-bold text-xs flex items-center justify-center mb-4 shadow-xs">02</span>
+                                    <h4 class="font-cute font-bold text-slate-800 text-sm mb-1.5">Unduh Template / Soal</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed">Klik tombol <strong>Download Template</strong> untuk mengunduh lembar latihan (.csv, .py, atau .txt) langsung ke perangkat Anda.</p>
+                                </div>
+
+                                <div class="p-5 rounded-2xl bg-blush-50/70 border border-blush-200/70 relative">
+                                    <span class="w-8 h-8 rounded-xl bg-blush-500 text-white font-mono font-bold text-xs flex items-center justify-center mb-4 shadow-xs">03</span>
+                                    <h4 class="font-cute font-bold text-slate-800 text-sm mb-1.5">Unggah & Verifikasi Status</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed">Isi Nama & Kelas, seret file jawaban Anda ke area upload, lalu pastikan status berubah menjadi <strong>Sudah Dikumpul</strong>.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Akses Cepat Semua Modul -->
+                        <div>
+                            <h3 class="font-cute text-base font-bold text-slate-800 mb-4">Daftar Modul Pembelajaran 🍵</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${Object.values(curriculumData).map(item => {
+                                    const isDone = Boolean(submissions[item.id]);
+                                    return `
+                                        <div onclick="renderPage('${item.id}')" class="group cursor-pointer bg-white p-5 rounded-3xl border border-blush-200/80 hover:border-blush-400 hover:shadow-md hover:shadow-pink-100 transition-all flex flex-col justify-between">
+                                            <div>
+                                                <div class="flex items-center justify-between gap-2 mb-3">
+                                                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${item.accent === 'matcha' ? 'bg-matcha-100 text-matcha-700' : 'bg-blush-100 text-blush-600'}">
+                                                        ${item.semester}
+                                                    </span>
+                                                    ${isDone 
+                                                        ? '<span class="inline-flex items-center gap-1 text-[11px] font-bold text-matcha-600"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Terkumpul</span>'
+                                                        : '<span class="text-[11px] font-medium text-slate-400">Belum dikumpul</span>'
+                                                    }
+                                                </div>
+                                                <h4 class="font-cute font-bold text-slate-800 text-sm group-hover:text-blush-600 transition mb-1.5">${item.title}</h4>
+                                                <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${item.ringkasan}</p>
+                                            </div>
+                                            <div class="mt-4 pt-3 border-t border-blush-100 flex items-center justify-between text-xs font-bold text-blush-500">
+                                                <span>Buka Halaman Tugas</span>
+                                                <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ---------------------------------------------------------------------
+            // VIEW B: HALAMAN REKAP STATUS TUGAS
+            // ---------------------------------------------------------------------
+            else if (pageId === 'rekap') {
+                breadcrumb.innerHTML = `
+                    <span class="text-slate-400">Portal Tugas</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blush-300"></i>
+                    <span class="text-blush-600 font-semibold">Rekap Status Tugas</span>
+                `;
+
+                const allTasks = Object.values(curriculumData);
+                const filteredTasks = allTasks.filter(t => {
+                    const isDone = Boolean(submissions[t.id]);
+                    if (filterStatus === 'done') return isDone;
+                    if (filterStatus === 'pending') return !isDone;
+                    return true;
+                });
+
+                wrapper.innerHTML = `
+                    <div class="animate-view space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40">
+                            <div>
+                                <h2 class="font-cute text-xl sm:text-2xl font-bold text-slate-800">Rekap Status Pengumpulan Tugas 📋</h2>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-1">Pantau kelengkapan seluruh tugas Informatika Semester 1 dan Semester 2.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="inline-flex rounded-2xl bg-blush-50 p-1 text-xs font-bold border border-blush-200/60">
+                                    <button onclick="setFilter('all')" class="px-3 py-1.5 rounded-xl transition ${filterStatus === 'all' ? 'bg-white text-blush-600 shadow-xs' : 'text-slate-500 hover:text-blush-600'}">Semua (${allTasks.length})</button>
+                                    <button onclick="setFilter('done')" class="px-3 py-1.5 rounded-xl transition ${filterStatus === 'done' ? 'bg-white text-matcha-600 shadow-xs' : 'text-slate-500 hover:text-matcha-600'}">Terkumpul</button>
+                                    <button onclick="setFilter('pending')" class="px-3 py-1.5 rounded-xl transition ${filterStatus === 'pending' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-500 hover:text-amber-600'}">Belum</button>
+                                </div>
+                                <button onclick="openResetModal()" class="px-3.5 py-2 rounded-2xl text-xs font-bold text-rose-500 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition inline-flex items-center gap-1.5">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    <span>Reset</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Responsif -->
+                        <div class="bg-white rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40 overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-blush-50/70 border-b border-blush-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                            <th class="py-3.5 px-4">Semester</th>
+                                            <th class="py-3.5 px-4">Materi Tugas</th>
+                                            <th class="py-3.5 px-4">Identitas Siswa</th>
+                                            <th class="py-3.5 px-4">File / Link Terunggah</th>
+                                            <th class="py-3.5 px-4">Waktu Kirim</th>
+                                            <th class="py-3.5 px-4">Status</th>
+                                            <th class="py-3.5 px-4 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-blush-100 text-sm">
+                                        ${filteredTasks.length === 0 ? `
+                                            <tr>
+                                                <td colspan="7" class="py-10 text-center text-slate-400 text-sm">
+                                                    Tidak ada data tugas pada filter ini.
+                                                </td>
+                                            </tr>
+                                        ` : filteredTasks.map(task => {
+                                            const sub = submissions[task.id];
+                                            return `
+                                                <tr class="hover:bg-blush-50/40 transition">
+                                                    <td class="py-4 px-4 whitespace-nowrap">
+                                                        <span class="text-xs font-bold px-2.5 py-1 rounded-xl ${task.accent === 'matcha' ? 'bg-matcha-100 text-matcha-700' : 'bg-blush-100 text-blush-600'}">
+                                                            ${task.semester}
+                                                        </span>
+                                                    </td>
+                                                    <td class="py-4 px-4 font-bold text-slate-800 min-w-[200px]">
+                                                        ${task.shortTitle}
+                                                        <div class="text-[11px] font-normal text-slate-400 truncate max-w-[220px]">${task.title}</div>
+                                                    </td>
+                                                    <td class="py-4 px-4 whitespace-nowrap text-xs">
+                                                        ${sub ? `
+                                                            <div class="font-bold text-slate-700">${escapeHtml(sub.studentName)}</div>
+                                                            <div class="text-slate-500">Kelas ${escapeHtml(sub.studentClass)}</div>
+                                                        ` : '<span class="text-slate-400">-</span>'}
+                                                    </td>
+                                                    <td class="py-4 px-4 text-xs font-mono max-w-[220px]">
+                                                        ${sub ? `
+                                                            ${sub.fileName ? `<div class="text-blush-600 truncate" title="${escapeHtml(sub.fileName)}">📄 ${escapeHtml(sub.fileName)}</div>` : ''}
+                                                            ${sub.demoLink ? `<a href="${escapeHtml(sub.demoLink)}" target="_blank" rel="noopener noreferrer" class="text-matcha-600 hover:underline truncate block">🔗 Link Demo Game</a>` : ''}
+                                                        ` : '<span class="text-slate-400 font-sans">Belum ada berkas</span>'}
+                                                    </td>
+                                                    <td class="py-4 px-4 whitespace-nowrap text-xs text-slate-500">
+                                                        ${sub ? sub.timestamp : '-'}
+                                                    </td>
+                                                    <td class="py-4 px-4 whitespace-nowrap">
+                                                        ${sub 
+                                                            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-matcha-100 text-matcha-700"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-matcha-600"></i> Sudah Dikumpul</span>`
+                                                            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i> Belum Dikumpul</span>`
+                                                        }
+                                                    </td>
+                                                    <td class="py-4 px-4 whitespace-nowrap text-right">
+                                                        <button onclick="renderPage('${task.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blush-100 text-blush-600 hover:bg-blush-500 hover:text-white transition">
+                                                            ${sub ? 'Perbarui' : 'Kerjakan'}
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ---------------------------------------------------------------------
+            // VIEW C: HALAMAN MATERI & PENGUMPULAN TUGAS (SEMESTER 1 & 2)
+            // ---------------------------------------------------------------------
+            else if (curriculumData[pageId]) {
+                const task = curriculumData[pageId];
+                const existing = submissions[pageId];
+
+                breadcrumb.innerHTML = `
+                    <span class="text-slate-400">${task.semester}</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blush-300"></i>
+                    <span class="text-blush-600 font-semibold truncate">${task.shortTitle}</span>
+                `;
+
+                wrapper.innerHTML = `
+                    <div class="animate-view space-y-6">
+                        
+                        <!-- Kartu Materi Utama -->
+                        <div class="bg-white p-6 sm:p-8 rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40 space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold ${task.accent === 'matcha' ? 'bg-matcha-100 text-matcha-700 border border-matcha-200' : 'bg-blush-100 text-blush-600 border border-blush-200'}">
+                                        ${task.semester}
+                                    </span>
+                                    <span class="text-xs font-medium text-slate-400">Informatika • Aurelia</span>
+                                </div>
+                                ${existing ? `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-matcha-100 text-matcha-700 border border-matcha-200">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 text-matcha-600"></i>
+                                        Status: Sudah Dikumpul
+                                    </span>
+                                ` : `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blush-50 text-blush-600 border border-blush-200">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                        Status: Menunggu Pengumpulan
+                                    </span>
+                                `}
+                            </div>
+
+                            <div>
+                                <h2 class="font-cute text-xl sm:text-2xl font-bold text-slate-800 mb-2">${task.title}</h2>
+                                <p class="text-sm text-slate-600 leading-relaxed">${task.ringkasan}</p>
+                            </div>
+
+                            <!-- Ringkasan Konsep & Kode (Soft Pastel Matcha/Blush Box) -->
+                            <div class="rounded-2xl bg-gradient-to-br from-matcha-50/90 to-blush-50/70 text-slate-700 p-5 border border-matcha-200/80 space-y-3">
+                                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-matcha-700">
+                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                    <span>${task.materiBox.judul}</span>
+                                </div>
+                                <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                                    ${task.materiBox.poin.map(p => `
+                                        <li class="flex items-start gap-2">
+                                            <span class="text-blush-500 font-bold mt-0.5">✿</span>
+                                            <span>${p}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                                <div class="mt-3 p-3.5 rounded-xl bg-white/95 border border-blush-200 font-mono text-xs text-blush-600 overflow-x-auto whitespace-pre shadow-2xs">${task.materiBox.codeSnippet}</div>
+                            </div>
+
+                            <!-- Langkah Pengerjaan -->
+                            <div class="bg-blush-50/50 p-4 sm:p-5 rounded-2xl border border-blush-200/70">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-blush-600 mb-2.5 flex items-center gap-1.5">
+                                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                                    <span>Instruksi Tugas</span>
+                                </h4>
+                                <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-700">
+                                    ${task.instruksi.map(step => `<li>${step}</li>`).join('')}
+                                </ol>
+                            </div>
+                        </div>
+
+                        <!-- Area Aksi: Download Template & Upload Tugas -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            
+                            <!-- KOLOM KIRI: DOWNLOAD TEMPLATE / SOAL (5 Cols) -->
+                            <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-blush-200/80 shadow-sm shadow-pink-100/40 flex flex-col justify-between">
+                                <div class="space-y-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-11 h-11 rounded-2xl bg-blush-100 text-blush-500 flex items-center justify-center shrink-0">
+                                            <i data-lucide="folder-down" class="w-5 h-5"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-cute font-bold text-slate-800 text-base">Bahan & Template</h3>
+                                            <p class="text-xs text-slate-500">Unduh berkas latihan sebelum mengerjakan</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-4 rounded-2xl bg-blush-50/60 border border-blush-200/80 flex items-center gap-3.5">
+                                        <div class="w-10 h-10 rounded-xl bg-white border border-blush-200 flex items-center justify-center text-blush-500 shrink-0 shadow-2xs">
+                                            <i data-lucide="file-code-2" class="w-5 h-5"></i>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-xs sm:text-sm font-bold text-slate-800 truncate" title="${task.templateFileName}">${task.templateFileName}</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">${task.templateFileSize}</p>
+                                        </div>
+                                    </div>
+
+                                    <p class="text-xs text-slate-500 leading-relaxed">
+                                        Berkas akan otomatis terunduh ke perangkat Anda dan siap dibuka menggunakan aplikasi terkait.
+                                    </p>
+                                </div>
+
+                                <button type="button" onclick="downloadTemplateFile('${task.id}')" class="mt-6 w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-blush-400 to-blush-500 hover:from-blush-500 hover:to-blush-600 active:scale-[0.99] text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-md shadow-pink-200">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>Download Template / Soal</span>
+                                </button>
+                            </div>
+
+                            <!-- KOLOM KANAN: FORM UPLOAD TUGAS (7 Cols) -->
+                            <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-matcha-200/80 shadow-sm shadow-emerald-100/40">
+                                <div class="flex items-center justify-between gap-2 mb-5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-11 h-11 rounded-2xl bg-matcha-100 text-matcha-600 flex items-center justify-center shrink-0">
+                                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-cute font-bold text-slate-800 text-base">Form Pengumpulan Tugas</h3>
+                                            <p class="text-xs text-slate-500">
+                                                Ekstensi diterima: <span class="font-mono font-bold text-blush-500">${task.allowedExtensions.join(', ')}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <form id="submission-form" onsubmit="handleTaskSubmit(event, '${task.id}')" class="space-y-4">
+                                    <!-- Input Nama & Kelas -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                        <div>
+                                            <label for="input-nama" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="input-nama" required placeholder="Contoh: Aurelia Putri" value="${existing ? escapeHtml(existing.studentName) : ''}" class="w-full px-3.5 py-2.5 rounded-2xl border border-blush-200 text-sm focus:outline-none focus:ring-2 focus:ring-blush-400/30 focus:border-blush-400 transition">
+                                        </div>
+                                        <div>
+                                            <label for="input-kelas" class="block text-xs font-bold text-slate-700 mb-1.5">Kelas <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="input-kelas" required placeholder="Contoh: X-1" value="${existing ? escapeHtml(existing.studentClass) : ''}" class="w-full px-3.5 py-2.5 rounded-2xl border border-blush-200 text-sm focus:outline-none focus:ring-2 focus:ring-blush-400/30 focus:border-blush-400 transition">
+                                        </div>
+                                    </div>
+
+                                    <!-- Input Link Demo Khusus Game Interaktif -->
+                                    ${task.allowLinkSubmission ? `
+                                        <div>
+                                            <label for="input-link" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                                Link Demo Game (Scratch / Replit / Web) <span class="text-slate-400 font-normal">(Opsional jika melampirkan file)</span>
+                                            </label>
+                                            <div class="relative">
+                                                <i data-lucide="link" class="w-4 h-4 text-blush-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                                <input type="url" id="input-link" placeholder="https://scratch.mit.edu/projects/..." value="${existing && existing.demoLink ? escapeHtml(existing.demoLink) : ''}" class="w-full pl-10 pr-3.5 py-2.5 rounded-2xl border border-blush-200 text-sm focus:outline-none focus:ring-2 focus:ring-blush-400/30 focus:border-blush-400 transition">
+                                            </div>
+                                        </div>
+                                    ` : ''}
+
+                                    <!-- Drag & Drop File Zone -->
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                                            Unggah File Tugas ${task.allowLinkSubmission ? '<span class="text-slate-400 font-normal">(Atau isi link demo di atas)</span>' : '<span class="text-rose-500">*</span>'}
+                                        </label>
+                                        <div id="drop-zone" onclick="document.getElementById('file-picker').click()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event, '${task.id}')" class="cursor-pointer rounded-2xl border-2 border-dashed border-matcha-300 hover:border-blush-400 bg-matcha-50/40 hover:bg-blush-50/50 p-5 text-center transition-all">
+                                            <input type="file" id="file-picker" accept="${task.acceptAttr}" onchange="handleFileSelect(event, '${task.id}')" class="hidden">
+                                            
+                                            <div id="drop-zone-content" class="flex flex-col items-center justify-center space-y-1.5">
+                                                <div class="w-10 h-10 rounded-full bg-white border border-matcha-200 flex items-center justify-center text-matcha-600 shadow-2xs mb-1">
+                                                    <i data-lucide="file-up" class="w-5 h-5"></i>
+                                                </div>
+                                                <p class="text-xs sm:text-sm font-bold text-slate-700">
+                                                    Klik untuk memilih file <span class="text-slate-400 font-normal">atau seret (drag & drop) ke sini</span>
+                                                </p>
+                                                <p class="text-[11px] text-slate-500">
+                                                    Format didukung: ${task.allowedExtensions.join(', ')} (Maks. 15 MB)
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Submit Button -->
+                                    <button type="submit" id="submit-btn" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-matcha-500 to-matcha-600 hover:from-matcha-600 hover:to-matcha-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-200">
+                                        <i data-lucide="send" class="w-4 h-4"></i>
+                                        <span>${existing ? 'Perbarui Pengumpulan Tugas ✨' : 'Kirim Tugas Sekarang ✨'}</span>
+                                    </button>
+                                </form>
+
+                                <!-- Status Riwayat Pengumpulan Saat Ini -->
+                                <div id="submission-status-box" class="mt-4 ${existing ? '' : 'hidden'}">
+                                    ${existing ? renderStatusAlert(existing) : ''}
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+            updateProgressUI();
+        }
+
+        function renderStatusAlert(sub) {
+            return `
+                <div class="p-4 rounded-2xl bg-matcha-50 border border-matcha-200 text-matcha-900 text-xs flex items-start gap-3">
+                    <i data-lucide="check-circle-2" class="w-5 h-5 text-matcha-600 shrink-0 mt-0.5"></i>
+                    <div class="space-y-1 min-w-0 flex-1">
+                        <p class="font-bold text-matcha-800">Tugas Berhasil Tercatat! 🍵</p>
+                        <p class="text-matcha-700">Pengirim: <strong>${escapeHtml(sub.studentName)}</strong> (${escapeHtml(sub.studentClass)})</p>
+                        ${sub.fileName ? `<p class="font-mono text-[11px] text-matcha-700 truncate">Berkas: ${escapeHtml(sub.fileName)}</p>` : ''}
+                        ${sub.demoLink ? `<p class="font-mono text-[11px] text-matcha-700 truncate">Link: ${escapeHtml(sub.demoLink)}</p>` : ''}
+                        <p class="text-[11px] text-matcha-600">Waktu: ${sub.timestamp}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. LOGIKA DRAG & DROP, VALIDASI FILE, & SUBMIT FORM
+        // =========================================================================
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.add('drag-active');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.remove('drag-active');
+        }
+
+        function handleFileDrop(e, taskId) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.remove('drag-active');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                validateAndSetFile(e.dataTransfer.files[0], taskId);
+            }
+        }
+
+        function handleFileSelect(e, taskId) {
+            if (e.target.files && e.target.files.length > 0) {
+                validateAndSetFile(e.target.files[0], taskId);
+            }
+        }
+
+        function validateAndSetFile(file, taskId) {
+            const task = curriculumData[taskId];
+            const fileName = file.name.toLowerCase();
+            const isValidExt = task.allowedExtensions.some(ext => fileName.endsWith(ext));
+
+            if (!isValidExt) {
+                showToast(`Format file tidak didukung! Harap unggah file berformat: <strong>${task.allowedExtensions.join(', ')}</strong>`, 'error');
+                selectedFile = null;
+                return;
+            }
+
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('Ukuran file terlalu besar (Maksimal 15 MB).', 'error');
+                selectedFile = null;
+                return;
+            }
+
+            selectedFile = file;
+            const sizeKB = (file.size / 1024).toFixed(1);
+            const dropContent = document.getElementById('drop-zone-content');
+            dropContent.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-matcha-100 text-matcha-600 flex items-center justify-center mb-1">
+                    <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs sm:text-sm font-bold text-slate-800 break-all px-2">${escapeHtml(file.name)}</p>
+                <p class="text-[11px] text-matcha-600 font-bold">${sizeKB} KB • Siap dikirim (Klik untuk ganti file)</p>
+            `;
+            lucide.createIcons();
+        }
+
+        function handleTaskSubmit(e, taskId) {
+            e.preventDefault();
+            const task = curriculumData[taskId];
+            const studentName = document.getElementById('input-nama').value.trim();
+            const studentClass = document.getElementById('input-kelas').value.trim();
+            const linkInput = document.getElementById('input-link');
+            const demoLink = linkInput ? linkInput.value.trim() : '';
+
+            if (!studentName || !studentClass) {
+                showToast('Harap lengkapi Nama Lengkap dan Kelas terlebih dahulu.', 'error');
+                return;
+            }
+
+            const existing = submissions[taskId];
+            const hasFile = Boolean(selectedFile) || Boolean(existing && existing.fileName);
+
+            if (!task.allowLinkSubmission && !hasFile) {
+                showToast(`Silakan pilih file tugas (${task.allowedExtensions.join(', ')}) sebelum mengirim.`, 'error');
+                return;
+            }
+
+            if (task.allowLinkSubmission && !hasFile && !demoLink) {
+                showToast('Harap unggah file proyek ATAU masukkan Link Demo Game Anda.', 'error');
+                return;
+            }
+
+            // Simulasi indikator loading singkat
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `
+                <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Mengunggah Berkas...</span>
+            `;
+
+            setTimeout(() => {
+                const now = new Date().toLocaleString('id-ID', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                submissions[taskId] = {
+                    studentName,
+                    studentClass,
+                    fileName: selectedFile ? selectedFile.name : (existing ? existing.fileName : ''),
+                    demoLink: demoLink,
+                    timestamp: now
+                };
+
+                saveSubmissionsToStorage();
+                updateProgressUI();
+
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Perbarui Pengumpulan Tugas ✨</span>`;
+
+                const statusBox = document.getElementById('submission-status-box');
+                statusBox.classList.remove('hidden');
+                statusBox.innerHTML = renderStatusAlert(submissions[taskId]);
+
+                lucide.createIcons();
+                showToast(`Tugas <strong>${task.shortTitle}</strong> berhasil dikumpulkan! 🌸`, 'success');
+            }, 550);
+        }
+
+        // =========================================================================
+        // 8. FILTER REKAP, MODAL RESET, & MOBILE SIDEBAR
+        // =========================================================================
+        function setFilter(status) {
+            filterStatus = status;
+            renderPage('rekap');
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetSubmissions() {
+            submissions = {};
+            saveSubmissionsToStorage();
+            updateProgressUI();
+            closeResetModal();
+            showToast('Seluruh riwayat pengumpulan tugas telah direset.', 'info');
+            renderPage('rekap');
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // =========================================================================
+        // 9. INISIALISASI APLIKASI
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderPage('beranda');
+        });
+    </script>
+</body>
+</html>
